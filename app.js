@@ -46,22 +46,24 @@ function say(e){const who=e.name||e.lender||'';
  if(e.form.startsWith('Loan'))return`${esc(e.form)}: ${money(+e.amount_inr||0)}, ${esc(who)}`;
  return`${esc(e.form)} ${esc(who)}`}
 let co,base,diff;
+const LABEL={financial_year:'Financial year',filed:'Filing date',revenue:'Revenue',profit:'Profit',unit:'Unit',form:'Filing type',amount_inr:'Loan amount (₹)',raised_inr:'Money raised (₹)',capital_inr:'Capital (₹)',shares:'Shares',shareholders:'Shareholders',directors:'Directors',name:'Name',lender:'Lender',note:'Note'};
 function compare(a,b){
  const keyed=l=>{const n={};return new Map(l.map(x=>{n[x.id]=(n[x.id]||0)+1;return[x.id+(n[x.id]>1?' #'+n[x.id]:''),x]}))};
- const A=keyed(a),B=keyed(b),out=[],show=v=>v===undefined?'none':esc(typeof v==='object'?JSON.stringify(v):v);
- for(const[k,x]of B){const o=A.get(k);if(!o){out.push({t:'Added',k,y:x.y,d:say(x)});continue}
+ const A=keyed(a),B=keyed(b),out=[];
+ for(const[k,x]of B){const o=A.get(k);if(!o){out.push({t:'Added',k,y:x.y,form:x.form,d:say(x)});continue}
   const f=[...new Set([...Object.keys(o),...Object.keys(x)])].filter(n=>n!=='y'&&JSON.stringify(o[n])!==JSON.stringify(x[n]));
-  if(f.length)out.push({t:'Changed',k,y:x.y,d:f.map(n=>`${esc(n)}: <del>${show(o[n])}</del> to <ins>${show(x[n])}</ins>`).join('; ')})}
- for(const[k,x]of A)if(!B.has(k))out.push({t:'Removed',k,y:x.y,d:say(x)});
+  if(f.length)out.push({t:'Changed',k,y:x.y,form:x.form,f:f.map(n=>[LABEL[n]||n,o[n],x[n]])})}
+ for(const[k,x]of A)if(!B.has(k))out.push({t:'Removed',k,y:x.y,form:x.form,d:say(x)});
  return out}
 function changes(){
- if(!diff)return'<p class="mut">Open another JSON file to compare it with the sample company.</p>';
- const n=t=>diff.filter(d=>d.t===t).length,txt=i=>i.y+': '+i.t,was=base.issues.map(txt),now=co.issues.map(txt);
- const li=d=>`<li>${years[d.y]?`<button data-y="${esc(d.y)}">${esc(d.y)}</button> `:esc(d.y)+' '}<b>${d.t}</b> ${esc(d.k)}: ${d.d}</li>`;
- return`<h2>Compared with the sample company</h2>${co.name!==base.name?`<p class="w">⚠ Different company name. The sample is ${esc(base.name)}.</p>`:''}
- <p>${n('Added')} added, ${n('Changed')} changed, ${n('Removed')} removed. Dashed outline in the chart = sample value. Shaded year = something changed.</p>
- <ul>${diff.slice(0,200).map(li).join('')||'<li>No filing differences.</li>'}</ul>${diff.length>200?'<p>First 200 shown.</p>':''}
- <ul>${co.issues.filter(i=>!was.includes(txt(i))).map(i=>`<li class="w">New problem, ${esc(txt(i))}</li>`).join('')}${base.issues.filter(i=>!now.includes(txt(i))).map(i=>`<li class="mut">No longer flagged, ${esc(txt(i))}</li>`).join('')}</ul>`}
+ if(!diff)return'<h2>Compare a file</h2><p>Press <b>Open JSON</b> and choose an updated filings file. You will see what is different here.</p>';
+ const show=v=>v===undefined||v===null||v===''?'blank':esc([].concat(v).join(', '));
+ const card=d=>`<div class="card"><span class="tag">${d.t}</span><h3>${esc(d.form)}</h3><small>Filing ${esc(d.k)}</small>${d.f?`<table><tr><th>What changed<th>Before<th>Now</tr>${d.f.map(([n,o,x])=>`<tr><td>${esc(n)}<td><del>${show(o)}</del><td><ins>${show(x)}</ins></tr>`).join('')}</table>`:`<p>${d.t==='Added'?'Only in your file':'Missing from your file'}: ${d.d}</p>`}${years[d.y]?`<button class="btn" data-y="${esc(d.y)}">See ${esc(d.y)}</button>`:''}</div>`;
+ const was=base.issues.map(i=>i.t),now=co.issues.map(i=>i.t);
+ const added=co.issues.filter(i=>!was.includes(i.t)),gone=base.issues.filter(i=>!now.includes(i.t));
+ const list=(h,l)=>l.length?`<h3>${h}</h3><ul>${l.map(i=>`<li>${esc(i.y||'')}: ${esc(i.t)}</li>`).join('')}</ul>`:'';
+ return`<h2>${diff.length?`${diff.length} filing${diff.length>1?'s are':' is'} different from the sample`:'No differences: your file matches the sample'}</h2>${co.name!==base.name?`<p class="w">⚠ This is a different company from the sample (${esc(base.name)}).</p>`:''}
+ ${diff.slice(0,200).map(card).join('')}${diff.length>200?'<p>First 200 shown.</p>':''}${list('New things to check',added)}${list('Resolved by your file',gone)}`}
 const tag=t=>/twice|two different/.test(t)?'Duplicate':/unit/i.test(t)?'Unit':/^No /.test(t)?'Missing':/filed again/.test(t)?'Revised':/date|dated/i.test(t)?'Date':'Check';
 const HOW={Duplicate:'Repeated copies are counted once. Records that differ are both kept.',Unit:'Value shown exactly as filed and left out of the headline. Verify with the original document.',Missing:'Left blank. Nothing is estimated.',Revised:'The latest filing is used. Earlier figures are stated here.',Date:'Readable dates are standardised. Conflicts are flagged, not changed.',Check:'Flagged for manual review.'};
 const PAGES=[['overview','⌂','Overview'],['financials','▥','Financials'],['filings','▤','Filings'],['notes','ⓘ','Data notes']];
@@ -82,18 +84,20 @@ function draw(){
   ${b?`<div class="grid">${stat(b.y+' revenue',money(b.revenue),change('revenue'))}${stat(b.y+' net profit',money(b.profit),change('profit'))}${stat(b.y+' net margin',b.revenue?(b.profit/b.revenue*100).toFixed(1)+'%':'n/a','Profit as a share of revenue')}</div>`:''}
   <div class="grid">${go('financials','Financials','Revenue and profit')}${go('filings','Filings','Year-by-year story')}${go('notes','Data notes',diff?diff.length+' differences from sample':'How records were handled')}</div>`,
  financials:()=>`${title('FINANCIAL PERFORMANCE','Revenue &amp; profit','Dark is revenue, light is profit, red is a loss, striped needs checking. Tap a year.')}
-  <section class="card"><div class="chart">${ys.map(o=>`<button class="col" data-y="${o.y}"><div class="plot"><span class="z" style="top:${z}%"></span>${o.acc?`<i class="r ${o.sus?'sus':''}" style="${pos(o.revenue)}"></i><i class="p ${o.sus?'sus':o.profit<0?'neg':''}" style="${pos(o.profit)}"></i>`:'<em>No data</em>'}${u(o,'revenue','r')}${u(o,'profit','p')}</div><b>${o.y}</b><span>${o.acc?money(o.revenue)+(o.sus?' ⚠':''):'—'}</span></button>`).join('')}</div></section>
-  <section class="card"><h2>Annual figures</h2><table><tr><th>Year<th>Revenue<th>Net profit</tr>${ys.map(o=>`<tr class="${o.acc&&!o.sus?'':'flag'}"><td>${o.y}<td>${o.acc?money(o.revenue)+(o.sus?' ⚠':''):'—'}<td>${o.acc?money(o.profit):'—'}</tr>`).join('')}</table></section>`,
+  <section class="card"><div class="chart">${ys.map(o=>`<button class="col" data-y="${o.y}" title="${!o.acc?'No accounts in this data':o.sus?'Possible unit error. Shown as filed; it may be crores. Check the original document.':'Revenue '+money(o.revenue)+', profit '+money(o.profit)}"><div class="plot"><span class="z" style="top:${z}%"></span>${o.acc?`<i class="r ${o.sus?'sus':''}" style="${pos(o.revenue)}"></i><i class="p ${o.sus?'sus':o.profit<0?'neg':''}" style="${pos(o.profit)}"></i>`:'<em>No data</em>'}${u(o,'revenue','r')}${u(o,'profit','p')}</div><b>${o.y}</b><span>${o.acc?money(o.revenue)+(o.sus?' ⚠':''):'—'}</span></button>`).join('')}</div></section>
+  <section class="card"><h2>Annual figures</h2><table><tr><th>Year<th>Revenue<th>Net profit</tr>${ys.map(o=>`<tr class="${o.acc&&!o.sus?'':'flag'}"><td>${o.y}<td>${o.acc?money(o.revenue)+(o.sus?' <a href="#notes" title="Possible unit error. Shown as filed; it may be crores. Check the original document." aria-label="Possible unit error. Shown as filed; it may be crores. Check the original document.">⚠</a>':''):'—'}<td>${o.acc?money(o.profit):'—'}</tr>`).join('')}</table></section>`,
  filings:()=>`${title('FILING TIMELINE','Year by year',`Newest first. ${co.list.length} filings. Open a year for details.`)}
   <section class="card">${[...ys].reverse().map(o=>`<details id="y${o.y}" class="${o.acc&&!o.sus?'':'flag'}" ${o.y===sel?'open':''}><summary><b>${o.y}</b> ${!o.acc?'Financials unavailable':o.sus?'Figures need checking':o===b?'Latest reliable results':o.profit<0?'Loss-making year':'Profitable year'}<br><small>${o.acc?`Revenue ${money(o.revenue)}, profit ${money(o.profit)}`:`${o.events.length} filings`}</small></summary><ul>${o.events.map(e=>`<li><span class="tag">${esc(e.id)}</span>${say(e)} <small>(filed ${e.filed})</small></li>`).join('')||'<li>Nothing filed.</li>'}</ul></details>`).join('')}</section>`,
  notes:()=>`${title('DATA QUALITY','What needed a closer look','What was missing or inconsistent, and how it was handled.')}
+  <section class="card">${changes()}</section>
   <section class="hero one"><h2>${co.list.length} of ${co.total} records used</h2><small>The download has the original sample records.</small></section>
-  <div class="grid">${co.issues.slice(0,100).map(i=>`<div class="card warnbox"><span class="tag">${tag(i.t)}</span><h3>${esc(i.y||'File')}</h3><p>${esc(i.t)}</p><small><b>HOW IT WAS HANDLED</b><br>${HOW[tag(i.t)]}</small></div>`).join('')}</div><section class="card">${changes()}</section>`};
+  <div class="grid">${co.issues.slice(0,100).map(i=>`<div class="card warnbox"><span class="tag">${tag(i.t)}</span><h3>${esc(i.y||'File')}</h3><p>${esc(i.t)}</p><small><b>HOW IT WAS HANDLED</b><br>${HOW[tag(i.t)]}</small></div>`).join('')}</div>`};
  $('#app').innerHTML=`<div class="shell"><nav>${PAGES.map(([h,i,t])=>`<a href="#${h}" ${h===cur?'aria-current="page"':''}><span>${i}</span>${t}</a>`).join('')}</nav><main>${views[cur]()}<footer>Fictional company and filings. Not an official MCA record.</footer></main></div>`;
 }
-function load(d){try{base=analyse(SAMPLE);co=analyse(d);diff=d===SAMPLE?null:compare(base.list,co.list);sel=(co.ys.filter(o=>o.acc).at(-1)||co.ys.at(-1)).y;$('#err').textContent='';draw()}catch(e){$('#err').textContent=e.message;$('#app').innerHTML=''}}
+function load(d){try{base=analyse(SAMPLE);co=analyse(d);diff=d===SAMPLE?null:compare(base.list,co.list);sel=(co.ys.filter(o=>o.acc).at(-1)||co.ys.at(-1)).y;$('#err').textContent='';draw();return true}catch(e){$('#err').textContent=e.message;$('#app').innerHTML=''}}
 $('#app').onclick=e=>{const t=e.target.closest('button');if(!t||!years[t.dataset.y])return;sel=t.dataset.y;if(page()==='filings')draw();else location.hash='filings'};
 addEventListener('hashchange',()=>{if($('#app').innerHTML){draw();scrollTo(0,0)}});
-$('#f').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>2e6){$('#err').textContent='File is over 2 MB. Choose a smaller one.';return}try{load(JSON.parse(await f.text()))}catch{$('#err').textContent='That file is not valid JSON. Check it and open it again.';$('#app').innerHTML=''}};
-$('#reset').onclick=()=>load(SAMPLE);
-load(SAMPLE);
+$('#f').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>2e6){$('#err').textContent='File is over 2 MB. Choose a smaller one.';return}try{const d=JSON.parse(await f.text());if(load(d)){try{localStorage.setItem('upload',JSON.stringify(d))}catch{$('#err').textContent='Compared, but this file could not be saved for reload.'}location.hash='notes';draw();scrollTo(0,0)}}catch{$('#err').textContent='That file is not valid JSON. Check it and open it again.';$('#app').innerHTML=''}};
+$('#reset').onclick=()=>{try{localStorage.removeItem('upload')}catch{}load(SAMPLE)};
+let saved;try{saved=JSON.parse(localStorage.getItem('upload'))}catch{}
+if(!saved||!load(saved))load(SAMPLE);
