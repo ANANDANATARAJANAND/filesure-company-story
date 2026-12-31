@@ -101,3 +101,46 @@ $('#f').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 $('#reset').onclick=()=>{try{localStorage.removeItem('upload')}catch{}load(SAMPLE)};
 let saved;try{saved=JSON.parse(localStorage.getItem('upload'))}catch{}
 if(!saved||!load(saved))load(SAMPLE);
+
+;(() => {
+  const STEPS = [
+    ['overview', 'Overview: the company story and the latest figures.'],
+    ['financials', 'Financials: revenue and profit by year. Tap a bar to see its filings.'],
+    ['filings', 'Filings: open any year to see what was filed.'],
+    ['notes', 'Data notes: problems found and how they are handled. Use Open JSON to compare a file.']
+  ];
+  const btn = document.createElement('button');
+  btn.className = 'btn';
+  btn.textContent = 'Tour';
+  document.querySelector('header').insertBefore(btn, document.querySelector('#reset'));
+
+  const box = document.createElement('div');
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', 'Guided tour');
+  box.style.cssText = 'position:fixed;display:none;right:12px;left:12px;max-width:340px;margin-left:auto;' +
+    'bottom:calc(80px + env(safe-area-inset-bottom));z-index:100;background:#13231c;color:#fff;' +
+    'padding:14px;border-radius:12px;box-shadow:0 8px 30px #0006';
+  box.innerHTML = '<small></small><p></p><button class="btn">Back</button> <button class="btn">Next</button> <button class="btn">Close</button>';
+  document.body.append(box);
+  const [back, next, close] = box.querySelectorAll('button');
+  let i = 0;
+
+  function show(n) {
+    i = n;
+    box.style.display = 'block';
+    box.querySelector('small').textContent = `Step ${i + 1} of ${STEPS.length}`;
+    box.querySelector('small').style.color = '#c3dbc0';
+    box.querySelector('p').textContent = STEPS[i][1];
+    back.disabled = i === 0;
+    next.textContent = i === STEPS.length - 1 ? 'Finish' : 'Next';
+    location.hash = STEPS[i][0];
+    next.focus();
+  }
+  const end = () => { box.style.display = 'none'; btn.focus(); };
+
+  btn.onclick = () => show(0);
+  back.onclick = () => show(i - 1);
+  next.onclick = () => i === STEPS.length - 1 ? end() : show(i + 1);
+  close.onclick = end;
+  addEventListener('keydown', e => { if (e.key === 'Escape' && box.style.display === 'block') end(); });
+})();
