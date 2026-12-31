@@ -120,7 +120,7 @@ if(!saved||!load(saved))load(SAMPLE);
   box.style.cssText = 'position:fixed;display:none;right:12px;left:12px;max-width:340px;margin-left:auto;' +
     'bottom:calc(80px + env(safe-area-inset-bottom));z-index:100;background:#13231c;color:#fff;' +
     'padding:14px;border-radius:12px;box-shadow:0 8px 30px #0006';
-  box.innerHTML = '<small></small><p></p><button class="btn">Back</button> <button class="btn">Next</button> <button class="btn">Close</button>';
+  box.innerHTML = '<small></small><p></p><button class="btn">Back</button> <button class="btn">Next</button> <button class="btn">Skip</button>';
   document.body.append(box);
   const [back, next, close] = box.querySelectorAll('button');
   box.querySelectorAll('button').forEach(b => b.style.color = '#13231c');
@@ -137,9 +137,23 @@ if(!saved||!load(saved))load(SAMPLE);
     location.hash = STEPS[i][0];
     next.focus();
   }
-  const end = () => { box.style.display = 'none'; btn.focus(); };
+  const end = () => { box.style.display = 'none'; try { localStorage.setItem('tourSeen', '1'); } catch {} btn.focus(); };
 
   btn.onclick = () => show(0);
+
+  const loader = document.createElement('div');
+  loader.setAttribute('role', 'status');
+  loader.style.cssText = 'position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;gap:14px;' +
+    'align-items:center;justify-content:center;background:#123828;color:#fff;font-size:18px';
+  loader.innerHTML = '<div style="width:42px;height:42px;border-radius:50%;border:4px solid #ffffff40;border-top-color:#fff"></div><span>Loading company story...</span>';
+  document.body.append(loader);
+  loader.firstChild.animate?.([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 800, iterations: Infinity });
+  setTimeout(() => {
+    loader.remove();
+    let seen;
+    try { seen = localStorage.getItem('tourSeen'); } catch {}
+    if (!seen && !location.hash) show(0);
+  }, 900);
   back.onclick = () => show(i - 1);
   next.onclick = () => i === STEPS.length - 1 ? end() : show(i + 1);
   close.onclick = end;
