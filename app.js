@@ -123,6 +123,7 @@ if(!saved||!load(saved))load(SAMPLE);
   box.innerHTML = '<small></small><p></p><button class="btn">Back</button> <button class="btn">Next</button> <button class="btn">Close</button>';
   document.body.append(box);
   const [back, next, close] = box.querySelectorAll('button');
+  box.querySelectorAll('button').forEach(b => b.style.color = '#13231c');
   let i = 0;
 
   function show(n) {
