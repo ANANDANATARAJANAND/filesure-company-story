@@ -1,4 +1,4 @@
-document.body.insertAdjacentHTML('afterbegin',"<style>.tip{position:relative;cursor:help;padding:4px 6px}.tip:hover::after,.tip:focus::after{content:attr(data-tip);position:absolute;right:0;bottom:100%;width:240px;white-space:normal;text-align:left;background:#13231c;color:#fff;font-size:13px;padding:8px 10px;border-radius:8px;z-index:5}</style><header><b>FileSure <small>/ Company story</small></b><label class=\"btn\">Open JSON<input type=\"file\" id=\"f\" accept=\".json,application/json\" hidden></label><button class=\"btn\" id=\"reset\">Sample</button><a class=\"btn dark\" href=\"filings.json\" download>Download JSON</a></header><p id=\"err\" role=\"alert\"></p><div id=\"app\"></div>");
+document.body.insertAdjacentHTML('afterbegin',"<style>.tip{position:relative;cursor:help;padding:4px 6px}.tip:hover::after,.tip:focus::after{content:attr(data-tip);position:absolute;right:0;bottom:100%;width:240px;white-space:normal;text-align:left;background:#13231c;color:#fff;font-size:13px;padding:8px 10px;border-radius:8px;z-index:5}</style><header><b>FileSure <small>/ Company story</small></b><label class=\"btn\" title=\"Upload the JSON file\">Upload JSON file<input type=\"file\" id=\"f\" accept=\".json,application/json\" hidden></label><button class=\"btn\" id=\"reset\">Sample</button><a class=\"btn dark\" href=\"filings.json\" download>Download JSON</a></header><p id=\"err\" role=\"alert\"></p><div id=\"app\"></div>");
 const SAMPLE={"note": "This company and every figure are made up.", "company": "Tarangini Packaging Private Limited", "filings": [{"id": "S1001", "form": "Incorporation", "filed": "2016-07-11", "financial_year": null, "directors": ["Meera Joshi", "Arvind Rao"], "capital_inr": 100000}, {"id": "S1014", "form": "Accounts", "filed": "2017-10-28", "financial_year": "2016-17", "unit": "rupees", "revenue": 1840000, "profit": -310000}, {"id": "S1015", "form": "Annual return", "filed": "2017-11-26", "financial_year": "2016-17", "shareholders": 2}, {"id": "S1042", "form": "Accounts", "filed": "2018-10-30", "financial_year": "2017-18", "unit": "lakhs", "revenue": 96.4, "profit": 4.1}, {"id": "S1043", "form": "Annual return", "filed": "2018-11-29", "financial_year": "2017-18", "shareholders": 2}, {"id": "S1077", "form": "Share allotment", "filed": "2019-02-15", "financial_year": null, "shares": 15000, "raised_inr": 4500000}, {"id": "S1081", "form": "Accounts", "filed": "29/10/2019", "financial_year": "2018-19", "unit": "lakhs", "revenue": 214.7, "profit": 18.2}, {"id": "S1081", "form": "Accounts", "filed": "2019-10-29", "financial_year": "2018-19", "unit": "lakhs", "revenue": 214.7, "profit": 18.2}, {"id": "S1102", "form": "Loan registered", "filed": "2020-01-20", "financial_year": null, "lender": "Sample Bank", "amount_inr": 12000000}, {"id": "S1129", "form": "Accounts", "filed": "2021-01-12", "financial_year": "2019-20", "unit": "lakhs", "revenue": 198.3, "profit": -22.6}, {"id": "S1130", "form": "Director left", "filed": "2020-12-02", "financial_year": null, "name": "Arvind Rao"}, {"id": "S1131", "form": "Director joined", "filed": "2020-12-02", "financial_year": null, "name": "Farah Khan"}, {"id": "S1166", "form": "Accounts", "filed": "2022-10-27", "financial_year": "2021-22", "unit": "lakhs", "revenue": 402.9, "profit": 31.5}, {"id": "S1171", "form": "Accounts", "filed": "2022-12-15", "financial_year": "2021-22", "unit": "lakhs", "revenue": 412.9, "profit": 29.8, "note": "Revised"}, {"id": "S1190", "form": "Loan repaid", "filed": "2019-06-30", "financial_year": null, "lender": "Sample Bank", "amount_inr": 12000000}, {"id": "S1204", "form": "Accounts", "filed": "2023-10-29", "financial_year": "2022-23", "unit": "crores", "revenue": 6.38, "profit": 0.54}, {"id": "S1205", "form": "Annual return", "filed": "2023-11-28", "financial_year": "2022-23", "shareholders": 5}, {"id": "S1239", "form": "Accounts", "filed": "2024-10-30", "financial_year": "2023-24", "unit": "lakhs", "revenue": 8.91, "profit": 0.77}, {"id": "S1266", "form": "Accounts", "filed": "2025-10-30", "financial_year": "2024-25", "unit": "lakhs", "revenue": 1124.6, "profit": 102.3}]};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const UNIT={rupees:1,lakhs:1e5,crores:1e7};
@@ -56,7 +56,7 @@ function compare(a,b){
  for(const[k,x]of A)if(!B.has(k))out.push({t:'Removed',k,y:x.y,form:x.form,d:say(x)});
  return out}
 function changes(){
- if(!diff)return'<h2>Compare a file</h2><p>Press <b>Open JSON</b> and choose an updated filings file. You will see what is different here.</p>';
+ if(!diff)return'<h2>Compare a file</h2><p>Press <b>Upload JSON file</b> and choose an updated filings file. You will see what is different here.</p>';
  const show=v=>v===undefined||v===null||v===''?'blank':esc([].concat(v).join(', '));
  const card=d=>`<div class="card"><span class="tag">${d.t}</span><h3>${esc(d.form)}</h3><small>Filing ${esc(d.k)}</small>${d.f?`<table><tr><th>What changed<th>Before<th>Now</tr>${d.f.map(([n,o,x])=>`<tr><td>${esc(n)}<td><del>${show(o)}</del><td><ins>${show(x)}</ins></tr>`).join('')}</table>`:`<p>${d.t==='Added'?'Only in your file':'Missing from your file'}: ${d.d}</p>`}${years[d.y]?`<button class="btn" data-y="${esc(d.y)}">See ${esc(d.y)}</button>`:''}</div>`;
  const was=base.issues.map(i=>i.t),now=co.issues.map(i=>i.t);
@@ -107,12 +107,11 @@ if(!saved||!load(saved))load(SAMPLE);
     ['overview', 'Overview: the company story and the latest figures.'],
     ['financials', 'Financials: revenue and profit by year. Tap a bar to see its filings.'],
     ['filings', 'Filings: open any year to see what was filed.'],
-    ['notes', 'Data notes: problems found and how they are handled. Use Open JSON to compare a file.']
+    ['notes', 'Data notes: problems found and how they are handled. Use Upload JSON file to compare a file.']
   ];
   const btn = document.createElement('button');
   btn.className = 'btn';
   btn.textContent = 'Tour';
-  document.querySelector('header').insertBefore(btn, document.querySelector('#reset'));
 
   const box = document.createElement('div');
   box.setAttribute('role', 'dialog');
@@ -121,14 +120,20 @@ if(!saved||!load(saved))load(SAMPLE);
     'bottom:calc(80px + env(safe-area-inset-bottom));z-index:100;background:#13231c;color:#fff;' +
     'padding:14px;border-radius:12px;box-shadow:0 8px 30px #0006';
   box.innerHTML = '<small></small><p></p><button class="btn">Back</button> <button class="btn">Next</button> <button class="btn">Skip</button>';
-  document.body.append(box);
+  const shade = document.createElement('div');
+  shade.style.cssText = 'position:fixed;inset:0;display:none;z-index:99;background:#0009';
+  document.body.append(shade, box);
+  box.style.top = '50%';
+  box.style.bottom = 'auto';
+  box.style.transform = 'translateY(-50%)';
+  box.style.margin = '0 auto';
   const [back, next, close] = box.querySelectorAll('button');
   box.querySelectorAll('button').forEach(b => b.style.color = '#13231c');
   let i = 0;
 
   function show(n) {
     i = n;
-    box.style.display = 'block';
+    box.style.display = shade.style.display = 'block';
     box.querySelector('small').textContent = `Step ${i + 1} of ${STEPS.length}`;
     box.querySelector('small').style.color = '#c3dbc0';
     box.querySelector('p').textContent = STEPS[i][1];
@@ -137,7 +142,7 @@ if(!saved||!load(saved))load(SAMPLE);
     location.hash = STEPS[i][0];
     next.focus();
   }
-  const end = () => { box.style.display = 'none'; try { localStorage.setItem('tourSeen', '1'); } catch {} btn.focus(); };
+  const end = () => { box.style.display = shade.style.display = 'none'; try { localStorage.setItem('tourSeen', '1'); } catch {} btn.focus(); };
 
   btn.onclick = () => show(0);
 
