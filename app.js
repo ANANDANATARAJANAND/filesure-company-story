@@ -103,62 +103,77 @@ let saved;try{saved=JSON.parse(localStorage.getItem('upload'))}catch{}
 if(!saved||!load(saved))load(SAMPLE);
 
 ;(() => {
-  const STEPS = [
-    ['overview', 'Overview: the company story and the latest figures.'],
-    ['financials', 'Financials: revenue and profit by year. Tap a bar to see its filings.'],
-    ['filings', 'Filings: open any year to see what was filed.'],
-    ['notes', 'Data notes: problems found and how they are handled. Use Upload JSON file to compare a file.']
-  ];
-  const btn = document.createElement('button');
-  btn.className = 'btn';
-  btn.textContent = 'Tour';
+  const css = document.createElement('style');
+  css.textContent = `
+  .ov{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:14px;background:#0b1f1699}
+  .tc{width:100%;max-width:520px;max-height:100%;overflow:auto;background:#fff;color:#13231c;border-radius:18px;padding:26px;box-shadow:0 20px 60px #0005}
+  .tc .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .tc small{color:#215b43;font-weight:700}
+  .tc h2{font-size:clamp(1.4rem,6vw,2rem);line-height:1.2;margin:16px 0 8px}
+  .tc p{color:#5d6b63;margin:0}
+  .tc button{font:inherit;font-weight:700;color:#215b43;background:#fff;border:1px solid #dfe5de;border-radius:9px;padding:10px 18px;cursor:pointer}
+  .tc button.go{background:#123828;color:#fff;margin-left:auto}
+  .bars{display:flex;gap:7px;margin-top:12px}.bars i{flex:1;height:4px;border-radius:4px;background:#e4efe1}.bars i.on{background:#215b43}
+  .snap{background:#123828;border-radius:14px;padding:18px;margin:18px 0;color:#fff}
+  .snap small{color:#d2eba8}.snap b{display:block;font-size:1.25rem;margin:4px 0}.snap span{color:#c3d3c9;font-size:.9rem}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .load{flex-direction:column;gap:16px;background:#123828;color:#fff}
+  .load svg{animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{to{transform:scale(1.08)}}`;
+  document.head.append(css);
 
-  const box = document.createElement('div');
-  box.setAttribute('role', 'dialog');
-  box.setAttribute('aria-label', 'Guided tour');
-  box.style.cssText = 'position:fixed;display:none;right:12px;left:12px;max-width:340px;margin-left:auto;' +
-    'bottom:calc(80px + env(safe-area-inset-bottom));z-index:100;background:#13231c;color:#fff;' +
-    'padding:14px;border-radius:12px;box-shadow:0 8px 30px #0006';
-  box.innerHTML = '<small></small><p></p><button class="btn">Back</button> <button class="btn">Next</button> <button class="btn">Skip</button>';
-  const shade = document.createElement('div');
-  shade.style.cssText = 'position:fixed;inset:0;display:none;z-index:99;background:#0009';
-  document.body.append(shade, box);
-  box.style.top = '50%';
-  box.style.bottom = 'auto';
-  box.style.transform = 'translateY(-50%)';
-  box.style.margin = '0 auto';
-  const [back, next, close] = box.querySelectorAll('button');
-  box.querySelectorAll('button').forEach(b => b.style.color = '#13231c');
+  function steps() {
+    const ys = co ? co.ys : [];
+    const good = ys.filter(o => o.acc && !o.sus);
+    const b = good.at(-1);
+    const gap = ys.find(o => !o.acc);
+    const best = b && good.every(o => o.revenue <= b.revenue && o.profit <= b.profit);
+    const forms = b ? [...new Set(b.events.map(e => e.form))].join(', ') : '';
+    return [
+      ['Find the numbers that matter',
+       'Start with the headline numbers in Overview. Open Financials to compare revenue and profit across years.',
+       b ? `<small>${b.y} FINANCIAL SNAPSHOT</small><div class="pair"><div><b>${money(b.revenue)}</b><span>Revenue</span></div><div><b>${money(b.profit)}</b><span>Net profit</span></div></div>` : '<b>No usable accounts</b>'],
+      ['Read the company’s story',
+       'Open Filings to see what happened each year, from the latest results to the earliest records.',
+       b ? `<small>${b.y} FILING HIGHLIGHT</small><b>${best ? 'Highest revenue and profit on record' : 'Latest reliable results'}</b><span>${b.events.length} filing(s) · ${esc(forms)}</span>` : '<b>No filing highlight</b>'],
+      ['See how gaps were handled',
+       'Open Data notes to see what was missing, duplicated or inconsistent, and how it was handled.',
+       gap ? `<small>${gap.y} DATA NOTE</small><b>No accounts in this data</b><span>Revenue and profit are blank, not zero.</span>` : `<small>DATA NOTES</small><b>${co ? co.issues.length : 0} things to check</b>`]
+    ];
+  }
+
+  const ov = document.createElement('div');
+  ov.className = 'ov';
   let i = 0;
+  const end = () => ov.remove();
 
   function show(n) {
     i = n;
-    box.style.display = shade.style.display = 'block';
-    box.querySelector('small').textContent = `Step ${i + 1} of ${STEPS.length}`;
-    box.querySelector('small').style.color = '#c3dbc0';
-    box.querySelector('p').textContent = STEPS[i][1];
-    back.disabled = i === 0;
-    next.textContent = i === STEPS.length - 1 ? 'Finish' : 'Next';
-    location.hash = STEPS[i][0];
-    next.focus();
+    const all = steps();
+    const [title, text, snap] = all[i];
+    ov.innerHTML = `<div class="tc" role="dialog" aria-modal="true" aria-label="Guided tour">
+      <div class="row"><div><small>GUIDED TOUR</small><br>Step ${i + 1} of ${all.length}</div><button data-a="skip">Skip tour</button></div>
+      <div class="bars">${all.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>
+      <h2>${title}</h2><p>${text}</p><div class="snap">${snap}</div>
+      <div class="row">${i ? '<button data-a="back">Back</button>' : ''}<button class="go" data-a="next">${i === all.length - 1 ? 'Done' : 'Next'}</button></div></div>`;
+    ov.querySelector('.go').focus();
   }
-  const end = () => { box.style.display = shade.style.display = 'none'; try { localStorage.setItem('tourSeen', '1'); } catch {} btn.focus(); };
 
-  btn.onclick = () => show(0);
+  ov.onclick = e => {
+    const a = e.target.dataset.a;
+    if (a === 'skip') end();
+    if (a === 'back') show(i - 1);
+    if (a === 'next') i === 2 ? end() : show(i + 1);
+  };
+  addEventListener('keydown', e => { if (e.key === 'Escape') end(); });
 
   const loader = document.createElement('div');
+  loader.className = 'ov load';
   loader.setAttribute('role', 'status');
-  loader.style.cssText = 'position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;gap:14px;' +
-    'align-items:center;justify-content:center;background:#123828;color:#fff;font-size:18px';
-  loader.innerHTML = '<div style="width:42px;height:42px;border-radius:50%;border:4px solid #ffffff40;border-top-color:#fff"></div><span>Loading company story...</span>';
+  loader.innerHTML = `<svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="18" fill="#fff"/><path d="M22 16h20l10 10v30H22z" fill="none" stroke="#123828" stroke-width="4"/><path d="M29 47V38M37 47V31M45 47V42" stroke="#215b43" stroke-width="5"/></svg><b>Company story</b><span>Loading filings...</span>`;
   document.body.append(loader);
-  loader.firstChild.animate?.([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 800, iterations: Infinity });
   setTimeout(() => {
     loader.remove();
+    document.body.append(ov);
     show(0);
-  }, 900);
-  back.onclick = () => show(i - 1);
-  next.onclick = () => i === STEPS.length - 1 ? end() : show(i + 1);
-  close.onclick = end;
-  addEventListener('keydown', e => { if (e.key === 'Escape' && box.style.display === 'block') end(); });
+  }, 1200);
 })();
