@@ -1,4 +1,4 @@
-document.body.insertAdjacentHTML('afterbegin',"<style>.tip{position:relative;cursor:help;padding:4px 6px}.tip:hover::after,.tip:focus::after{content:attr(data-tip);position:absolute;right:0;bottom:100%;width:240px;white-space:normal;text-align:left;background:#13231c;color:#fff;font-size:13px;padding:8px 10px;border-radius:8px;z-index:5}</style><header><b>FileSure <small>/ Company story</small></b><label class=\"btn\">Open JSON<input type=\"file\" id=\"f\" accept=\".json,application/json\" hidden></label><button class=\"btn\" id=\"reset\">Sample</button><a class=\"btn dark\" href=\"filings.json\" download>Download JSON</a></header><p id=\"err\" role=\"alert\"></p><div id=\"app\"></div>");
+document.body.insertAdjacentHTML('afterbegin',"<style>.tip{position:relative;cursor:help;padding:4px 6px}.tip:hover::after,.tip:focus::after{content:attr(data-tip);position:absolute;right:0;bottom:100%;width:240px;white-space:normal;text-align:left;background:#13231c;color:#fff;font-size:13px;padding:8px 10px;border-radius:8px;z-index:5}</style><header><b>FileSure <small>/ Company story</small></b><label class=\"btn\" title=\"Upload the JSON file\">Upload JSON file<input type=\"file\" id=\"f\" accept=\".json,application/json\" hidden></label><button class=\"btn\" id=\"reset\">Sample</button><a class=\"btn dark\" href=\"filings.json\" download>Download JSON</a></header><p id=\"err\" role=\"alert\"></p><div id=\"app\"></div>");
 const SAMPLE={"note": "This company and every figure are made up.", "company": "Tarangini Packaging Private Limited", "filings": [{"id": "S1001", "form": "Incorporation", "filed": "2016-07-11", "financial_year": null, "directors": ["Meera Joshi", "Arvind Rao"], "capital_inr": 100000}, {"id": "S1014", "form": "Accounts", "filed": "2017-10-28", "financial_year": "2016-17", "unit": "rupees", "revenue": 1840000, "profit": -310000}, {"id": "S1015", "form": "Annual return", "filed": "2017-11-26", "financial_year": "2016-17", "shareholders": 2}, {"id": "S1042", "form": "Accounts", "filed": "2018-10-30", "financial_year": "2017-18", "unit": "lakhs", "revenue": 96.4, "profit": 4.1}, {"id": "S1043", "form": "Annual return", "filed": "2018-11-29", "financial_year": "2017-18", "shareholders": 2}, {"id": "S1077", "form": "Share allotment", "filed": "2019-02-15", "financial_year": null, "shares": 15000, "raised_inr": 4500000}, {"id": "S1081", "form": "Accounts", "filed": "29/10/2019", "financial_year": "2018-19", "unit": "lakhs", "revenue": 214.7, "profit": 18.2}, {"id": "S1081", "form": "Accounts", "filed": "2019-10-29", "financial_year": "2018-19", "unit": "lakhs", "revenue": 214.7, "profit": 18.2}, {"id": "S1102", "form": "Loan registered", "filed": "2020-01-20", "financial_year": null, "lender": "Sample Bank", "amount_inr": 12000000}, {"id": "S1129", "form": "Accounts", "filed": "2021-01-12", "financial_year": "2019-20", "unit": "lakhs", "revenue": 198.3, "profit": -22.6}, {"id": "S1130", "form": "Director left", "filed": "2020-12-02", "financial_year": null, "name": "Arvind Rao"}, {"id": "S1131", "form": "Director joined", "filed": "2020-12-02", "financial_year": null, "name": "Farah Khan"}, {"id": "S1166", "form": "Accounts", "filed": "2022-10-27", "financial_year": "2021-22", "unit": "lakhs", "revenue": 402.9, "profit": 31.5}, {"id": "S1171", "form": "Accounts", "filed": "2022-12-15", "financial_year": "2021-22", "unit": "lakhs", "revenue": 412.9, "profit": 29.8, "note": "Revised"}, {"id": "S1190", "form": "Loan repaid", "filed": "2019-06-30", "financial_year": null, "lender": "Sample Bank", "amount_inr": 12000000}, {"id": "S1204", "form": "Accounts", "filed": "2023-10-29", "financial_year": "2022-23", "unit": "crores", "revenue": 6.38, "profit": 0.54}, {"id": "S1205", "form": "Annual return", "filed": "2023-11-28", "financial_year": "2022-23", "shareholders": 5}, {"id": "S1239", "form": "Accounts", "filed": "2024-10-30", "financial_year": "2023-24", "unit": "lakhs", "revenue": 8.91, "profit": 0.77}, {"id": "S1266", "form": "Accounts", "filed": "2025-10-30", "financial_year": "2024-25", "unit": "lakhs", "revenue": 1124.6, "profit": 102.3}]};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const UNIT={rupees:1,lakhs:1e5,crores:1e7};
@@ -56,7 +56,7 @@ function compare(a,b){
  for(const[k,x]of A)if(!B.has(k))out.push({t:'Removed',k,y:x.y,form:x.form,d:say(x)});
  return out}
 function changes(){
- if(!diff)return'<h2>Compare a file</h2><p>Press <b>Open JSON</b> and choose an updated filings file. You will see what is different here.</p>';
+ if(!diff)return'<h2>Compare a file</h2><p>Press <b>Upload JSON file</b> and choose an updated filings file. You will see what is different here.</p>';
  const show=v=>v===undefined||v===null||v===''?'blank':esc([].concat(v).join(', '));
  const card=d=>`<div class="card"><span class="tag">${d.t}</span><h3>${esc(d.form)}</h3><small>Filing ${esc(d.k)}</small>${d.f?`<table><tr><th>What changed<th>Before<th>Now</tr>${d.f.map(([n,o,x])=>`<tr><td>${esc(n)}<td><del>${show(o)}</del><td><ins>${show(x)}</ins></tr>`).join('')}</table>`:`<p>${d.t==='Added'?'Only in your file':'Missing from your file'}: ${d.d}</p>`}${years[d.y]?`<button class="btn" data-y="${esc(d.y)}">See ${esc(d.y)}</button>`:''}</div>`;
  const was=base.issues.map(i=>i.t),now=co.issues.map(i=>i.t);
@@ -101,3 +101,79 @@ $('#f').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
 $('#reset').onclick=()=>{try{localStorage.removeItem('upload')}catch{}load(SAMPLE)};
 let saved;try{saved=JSON.parse(localStorage.getItem('upload'))}catch{}
 if(!saved||!load(saved))load(SAMPLE);
+
+;(() => {
+  const css = document.createElement('style');
+  css.textContent = `
+  .ov{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:14px;background:#0b1f1699}
+  .tc{width:100%;max-width:520px;max-height:100%;overflow:auto;background:#fff;color:#13231c;border-radius:18px;padding:26px;box-shadow:0 20px 60px #0005}
+  .tc .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .tc small{color:#215b43;font-weight:700}
+  .tc h2{font-size:clamp(1.4rem,6vw,2rem);line-height:1.2;margin:16px 0 8px}
+  .tc p{color:#5d6b63;margin:0}
+  .tc button{font:inherit;font-weight:700;color:#215b43;background:#fff;border:1px solid #dfe5de;border-radius:9px;padding:10px 18px;cursor:pointer}
+  .tc button.go{background:#123828;color:#fff;margin-left:auto}
+  .bars{display:flex;gap:7px;margin-top:12px}.bars i{flex:1;height:4px;border-radius:4px;background:#e4efe1}.bars i.on{background:#215b43}
+  .snap{background:#123828;border-radius:14px;padding:18px;margin:18px 0;color:#fff}
+  .snap small{color:#d2eba8}.snap b{display:block;font-size:1.25rem;margin:4px 0}.snap span{color:#c3d3c9;font-size:.9rem}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .load{flex-direction:column;gap:16px;background:#123828;color:#fff}
+  .load svg{animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{to{transform:scale(1.08)}}`;
+  document.head.append(css);
+
+  function steps() {
+    const ys = co ? co.ys : [];
+    const good = ys.filter(o => o.acc && !o.sus);
+    const b = good.at(-1);
+    const gap = ys.find(o => !o.acc);
+    const best = b && good.every(o => o.revenue <= b.revenue && o.profit <= b.profit);
+    const forms = b ? [...new Set(b.events.map(e => e.form))].join(', ') : '';
+    return [
+      ['Find the numbers that matter',
+       'Start with the headline numbers in Overview. Open Financials to compare revenue and profit across years.',
+       b ? `<small>${b.y} FINANCIAL SNAPSHOT</small><div class="pair"><div><b>${money(b.revenue)}</b><span>Revenue</span></div><div><b>${money(b.profit)}</b><span>Net profit</span></div></div>` : '<b>No usable accounts</b>'],
+      ['Read the company’s story',
+       'Open Filings to see what happened each year, from the latest results to the earliest records.',
+       b ? `<small>${b.y} FILING HIGHLIGHT</small><b>${best ? 'Highest revenue and profit on record' : 'Latest reliable results'}</b><span>${b.events.length} filing(s) · ${esc(forms)}</span>` : '<b>No filing highlight</b>'],
+      ['See how gaps were handled',
+       'Open Data notes to see what was missing, duplicated or inconsistent, and how it was handled.',
+       gap ? `<small>${gap.y} DATA NOTE</small><b>No accounts in this data</b><span>Revenue and profit are blank, not zero.</span>` : `<small>DATA NOTES</small><b>${co ? co.issues.length : 0} things to check</b>`]
+    ];
+  }
+
+  const ov = document.createElement('div');
+  ov.className = 'ov';
+  let i = 0;
+  const end = () => ov.remove();
+
+  function show(n) {
+    i = n;
+    const all = steps();
+    const [title, text, snap] = all[i];
+    ov.innerHTML = `<div class="tc" role="dialog" aria-modal="true" aria-label="Guided tour">
+      <div class="row"><div><small>GUIDED TOUR</small><br>Step ${i + 1} of ${all.length}</div><button data-a="skip">Skip tour</button></div>
+      <div class="bars">${all.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>
+      <h2>${title}</h2><p>${text}</p><div class="snap">${snap}</div>
+      <div class="row">${i ? '<button data-a="back">Back</button>' : ''}<button class="go" data-a="next">${i === all.length - 1 ? 'Done' : 'Next'}</button></div></div>`;
+    ov.querySelector('.go').focus();
+  }
+
+  ov.onclick = e => {
+    const a = e.target.dataset.a;
+    if (a === 'skip') end();
+    if (a === 'back') show(i - 1);
+    if (a === 'next') i === 2 ? end() : show(i + 1);
+  };
+  addEventListener('keydown', e => { if (e.key === 'Escape') end(); });
+
+  const loader = document.createElement('div');
+  loader.className = 'ov load';
+  loader.setAttribute('role', 'status');
+  loader.innerHTML = `<svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="18" fill="#fff"/><path d="M22 16h20l10 10v30H22z" fill="none" stroke="#123828" stroke-width="4"/><path d="M29 47V38M37 47V31M45 47V42" stroke="#215b43" stroke-width="5"/></svg><b>Company story</b><span>Loading filings...</span>`;
+  document.body.append(loader);
+  setTimeout(() => {
+    loader.remove();
+    document.body.append(ov);
+    show(0);
+  }, 1200);
+})();
