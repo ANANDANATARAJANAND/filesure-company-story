@@ -150,9 +150,7 @@ if(!saved||!load(saved))load(SAMPLE);
   loader.firstChild.animate?.([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 800, iterations: Infinity });
   setTimeout(() => {
     loader.remove();
-    let seen;
-    try { seen = localStorage.getItem('tourSeen'); } catch {}
-    if (!seen && !location.hash) show(0);
+    show(0);
   }, 900);
   back.onclick = () => show(i - 1);
   next.onclick = () => i === STEPS.length - 1 ? end() : show(i + 1);
