@@ -1,4 +1,4 @@
-# FileSure take-home: Filings data cleanup plan
+# FileSure take-home: Filings data cleanup plan.
 
 > **Summary:** **Conversation overview**
 
